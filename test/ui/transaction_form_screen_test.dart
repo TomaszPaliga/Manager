@@ -1,28 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:manager/ui/transactions/transaction_form_screen.dart';
 import 'package:manager/ui/transactions/transactions_view_model.dart';
 import 'package:provider/provider.dart';
 
 import '../support/stub_repositories.dart';
 
-// Opens the form from another screen so pop() has somewhere to go back to
+// Opens the form from another screen so pop() has somewhere to go back to.
+// A small router of its own, the form uses go_router to close itself.
 Future<void> openForm(WidgetTester tester, TransactionsViewModel vm) async {
+  final router = GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, state) => Scaffold(
+          body: TextButton(
+            onPressed: () => context.go('/new'),
+            child: const Text('Open form'),
+          ),
+        ),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => const TransactionFormScreen(),
+          ),
+        ],
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
   await tester.pumpWidget(
     ChangeNotifierProvider.value(
       value: vm,
-      child: MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () {
-                Navigator.of(context).push(TransactionFormScreen.route());
-              },
-              child: const Text('Open form'),
-            ),
-          ),
-        ),
-      ),
+      child: MaterialApp.router(routerConfig: router),
     ),
   );
   await tester.tap(find.text('Open form'));

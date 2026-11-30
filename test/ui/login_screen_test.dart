@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:manager/data/repositories/settings_repository.dart';
 import 'package:manager/ui/app.dart';
 import 'package:manager/ui/auth/auth_view_model.dart';
 import 'package:manager/ui/auth/login_screen.dart';
 import 'package:manager/ui/budgets/budgets_view_model.dart';
+import 'package:manager/ui/settings/settings_view_model.dart';
 import 'package:manager/ui/transactions/transactions_view_model.dart';
 import 'package:provider/provider.dart';
 
@@ -67,6 +69,9 @@ void main() {
           ),
           ChangeNotifierProvider(
             create: (_) => BudgetsViewModel(StubBudgetRepository())..load(),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => SettingsViewModel(InMemorySettingsRepository()),
           ),
         ],
         child: const ManagerApp(),

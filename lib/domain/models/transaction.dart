@@ -1,3 +1,5 @@
+import 'json_reader.dart';
+
 enum TransactionType { income, expense }
 
 // The labels are what we show in the UI
@@ -38,6 +40,31 @@ class Transaction {
   final TransactionCategory category;
   final DateTime date;
   final String? note;
+
+  // Throws a FormatException when a field is missing or has the wrong type
+  factory Transaction.fromJson(Map<String, dynamic> json) {
+    return Transaction(
+      id: readField<String>(json, 'id'),
+      title: readField<String>(json, 'title'),
+      amount: readDouble(json, 'amount'),
+      type: readEnum(json, 'type', TransactionType.values),
+      category: readEnum(json, 'category', TransactionCategory.values),
+      date: readDate(json, 'date'),
+      note: readField<String?>(json, 'note'),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'amount': amount,
+      'type': type.name,
+      'category': category.name,
+      'date': date.toIso8601String(),
+      if (note != null) 'note': note,
+    };
+  }
 
   // Negative for expenses, handy for adding up the balance
   double get signedAmount =>

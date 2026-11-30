@@ -1,0 +1,30 @@
+{
+  // F5 starts the API first (task "Manager API" in tasks.json), then the app.
+  // Pick the device in the bottom right corner of VS Code before pressing F5.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Manager + API",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "preLaunchTask": "Manager API"
+    },
+    {
+      // The emulator can't see 127.0.0.1 of your computer, it uses 10.0.2.2
+      "name": "Manager + API (Android emulator)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "args": ["--dart-define=MANAGER_API=http://10.0.2.2:8080"],
+      "preLaunchTask": "Manager API"
+    },
+    {
+      "name": "Manager (fake data, no server)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "args": ["--dart-define=FAKE_DATA=true"]
+    }
+  ]
+}

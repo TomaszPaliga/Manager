@@ -1,7 +1,8 @@
 import '../../domain/models/transaction.dart';
+import 'fetch_result.dart';
 
 abstract interface class TransactionRepository {
-  Future<List<Transaction>> fetchTransactions();
+  Future<FetchResult<Transaction>> fetchTransactions();
 
   // Returns the saved transaction because the repository sets the id
   Future<Transaction> addTransaction(Transaction transaction);

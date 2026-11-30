@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // Runs in the background in the terminal panel and keeps running after
+      // you stop the app. Close it with the trash icon in that terminal.
+      "label": "Manager API",
+      "type": "shell",
+      "command": "dart run server/serve.dart",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated"
+      },
+      // VS Code waits for "Manager API running on" before it starts the app
+      "problemMatcher": {
+        "owner": "manager-api",
+        "pattern": {
+          "regexp": "^__never_matches__$"
+        },
+        "background": {
+          "activeBegins": true,
+          "beginsPattern": ".",
+          "endsPattern": "Manager API running on"
+        }
+      }
+    }
+  ]
+}

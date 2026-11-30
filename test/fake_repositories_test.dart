@@ -24,8 +24,8 @@ void main() {
   test('the seed data keeps the balance from Lab 1', () async {
     final repository = FakeTransactionRepository(delay: Duration.zero);
 
-    final transactions = await repository.fetchTransactions();
-    final balance = transactions.fold<double>(
+    final result = await repository.fetchTransactions();
+    final balance = result.items.fold<double>(
       0,
       (sum, t) => sum + t.signedAmount,
     );
@@ -41,10 +41,11 @@ void main() {
     );
 
     final saved = await repository.addTransaction(sampleTransaction(id: ''));
-    final transactions = await repository.fetchTransactions();
+    final result = await repository.fetchTransactions();
 
     expect(saved.id, isNotEmpty);
-    expect(transactions, [saved]);
+    expect(result.items, [saved]);
+    expect(result.fromCache, isFalse);
   });
 
   test('budgets can start empty', () async {
@@ -53,7 +54,7 @@ void main() {
       initialBudgets: const [],
     );
 
-    expect(await repository.fetchBudgets(), isEmpty);
+    expect((await repository.fetchBudgets()).items, isEmpty);
   });
 
   test('login rejects a wrong password', () async {

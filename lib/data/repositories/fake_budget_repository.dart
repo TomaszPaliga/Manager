@@ -4,6 +4,7 @@ import '../../domain/models/budget.dart';
 import '../../domain/models/transaction.dart';
 import 'budget_repository.dart';
 import 'fake_network.dart';
+import 'fetch_result.dart';
 
 // Fake version of BudgetRepository, the view model only sees the interface
 // Pass initialBudgets: const [] to check the empty state
@@ -35,10 +36,10 @@ class FakeBudgetRepository implements BudgetRepository {
   final List<Budget> _budgets;
 
   @override
-  Future<List<Budget>> fetchBudgets() async {
+  Future<FetchResult<Budget>> fetchBudgets() async {
     // Can throw, the view model catches it and shows the error screen
     await _network.simulateRequest();
     // Read only copy so nobody changes our list from outside
-    return List.unmodifiable(_budgets);
+    return (items: List<Budget>.unmodifiable(_budgets), fromCache: false);
   }
 }

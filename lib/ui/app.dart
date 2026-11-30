@@ -1,37 +1,62 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../router.dart';
 import 'auth/auth_view_model.dart';
-import 'auth/login_screen.dart';
-import 'home_shell.dart';
+import 'core/theme_mode.dart';
+import 'settings/settings_view_model.dart';
 
-class ManagerApp extends StatelessWidget {
-  const ManagerApp({super.key});
+const _seedColor = Color.fromARGB(255, 0, 255, 42);
+
+class ManagerApp extends StatefulWidget {
+  const ManagerApp({super.key, this.initialLocation = '/'});
+
+  // Tests can start on a specific URL
+  final String initialLocation;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Manager',
-      debugShowCheckedModeBanner: false, // Removes the debug banner
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color.fromARGB(255, 0, 255, 42),
-        ),
-      ),
-      home: const _AuthGate(),
-    );
-  }
+  State<ManagerApp> createState() => _ManagerAppState();
 }
 
-// Login screen or the app, depending on whether someone is logged in
-class _AuthGate extends StatelessWidget {
-  const _AuthGate();
+class _ManagerAppState extends State<ManagerApp> {
+  // Created once. A new router on every rebuild would reset the navigation.
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    // Login gate lives in the router redirect now (was _AuthGate in Lab 2)
+    _router = createRouter(
+      context.read<AuthViewModel>(),
+      initialLocation: widget.initialLocation,
+    );
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return switch (context.watch<AuthViewModel>().state) {
-      AuthLoggedIn() => const HomeShell(),
-      _ => const LoginScreen(),
-    };
+    final theme = context.watch<SettingsViewModel>().theme;
+
+    return MaterialApp.router(
+      title: 'Manager',
+      debugShowCheckedModeBanner: false, // Removes the debug banner
+      routerConfig: _router,
+      themeMode: theme.themeMode,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: _seedColor),
+      ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _seedColor,
+          brightness: Brightness.dark,
+        ),
+      ),
+    );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/models/transaction.dart';
@@ -7,33 +8,29 @@ import '../core/formatters.dart';
 import '../core/widgets/empty_view.dart';
 import '../core/widgets/error_view.dart';
 import '../core/widgets/loading_view.dart';
-import 'transaction_form_screen.dart';
+import '../core/widgets/offline_banner.dart';
 import 'transactions_view_model.dart';
 
-// Gets only the id and reads the transaction from the view model, so after
-// an edit this screen is already up to date
+// Gets only the id (from the URL /transactions/:id) and reads the transaction
+// from the view model. That's why a browser reload or a link straight to this
+// page still works, and why an edit shows up here right away.
 class TransactionDetailsScreen extends StatelessWidget {
   const TransactionDetailsScreen({super.key, required this.transactionId});
 
   final String transactionId;
 
-  static Route<void> route(String transactionId) {
-    return MaterialPageRoute<void>(
-      builder: (_) => TransactionDetailsScreen(transactionId: transactionId),
-    );
-  }
-
   Future<void> _confirmDelete(BuildContext context) async {
     // Grab these before the await, context shouldn't be used after it
     final vm = context.read<TransactionsViewModel>();
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+    final router = GoRouter.of(context);
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete this transaction?'),
         actions: [
+          // A dialog isn't a route in router.dart, so Navigator.pop is right
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Cancel'),
@@ -49,8 +46,8 @@ class TransactionDetailsScreen extends StatelessWidget {
       return;
     }
 
-    // Close first, delete() updates the list right away
-    navigator.pop();
+    // Back to the list first, delete() updates it right away
+    router.go('/transactions');
     final deleted = await vm.delete(transactionId);
     if (!deleted) {
       messenger.showSnackBar(
@@ -73,11 +70,8 @@ class TransactionDetailsScreen extends StatelessWidget {
             IconButton(
               tooltip: 'Edit',
               icon: const Icon(Icons.edit),
-              onPressed: () {
-                Navigator.of(context).push(
-                  TransactionFormScreen.route(transactionId: transactionId),
-                );
-              },
+              onPressed: () =>
+                  context.go('/transactions/$transactionId/edit'),
             ),
             IconButton(
               tooltip: 'Delete',
@@ -93,10 +87,13 @@ class TransactionDetailsScreen extends StatelessWidget {
           message: message,
           onRetry: vm.load,
         ),
-        TransactionsLoaded() =>
+        TransactionsLoaded(:final fromCache) =>
           transaction == null
               ? const EmptyView(message: 'This transaction no longer exists.')
-              : _TransactionDetails(transaction: transaction),
+              : OfflineAware(
+                  offline: fromCache,
+                  child: _TransactionDetails(transaction: transaction),
+                ),
       },
     );
   }

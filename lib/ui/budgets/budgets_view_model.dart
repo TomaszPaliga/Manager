@@ -13,9 +13,11 @@ final class BudgetsLoading extends BudgetsState {
 }
 
 final class BudgetsLoaded extends BudgetsState {
-  const BudgetsLoaded(this.budgets);
+  const BudgetsLoaded(this.budgets, {this.fromCache = false});
 
   final List<Budget> budgets;
+  // Saved copy from an earlier visit, the server couldn't be reached
+  final bool fromCache;
 }
 
 final class BudgetsError extends BudgetsState {
@@ -38,10 +40,16 @@ class BudgetsViewModel extends ChangeNotifier {
   Future<void> load() async {
     _setState(const BudgetsLoading());
     try {
-      _setState(BudgetsLoaded(await _repository.fetchBudgets()));
+      final result = await _repository.fetchBudgets();
+      _setState(BudgetsLoaded(result.items, fromCache: result.fromCache));
     } catch (_) {
       _setState(const BudgetsError('Could not load budgets.'));
     }
+  }
+
+  // After logout, so the next user doesn't see this data for a moment
+  void clear() {
+    _setState(const BudgetsLoading());
   }
 
   void _setState(BudgetsState state) {

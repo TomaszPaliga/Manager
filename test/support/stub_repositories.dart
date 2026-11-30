@@ -1,5 +1,6 @@
 import 'package:manager/data/repositories/auth_repository.dart';
 import 'package:manager/data/repositories/budget_repository.dart';
+import 'package:manager/data/repositories/fetch_result.dart';
 import 'package:manager/data/repositories/transaction_repository.dart';
 import 'package:manager/domain/exceptions.dart';
 import 'package:manager/domain/models/app_user.dart';
@@ -41,19 +42,22 @@ class StubTransactionRepository implements TransactionRepository {
     List<Transaction> initial = const [],
     this.failFetch = false,
     this.failSave = false,
+    this.fromCache = false,
   }) : _transactions = List.of(initial);
 
   final List<Transaction> _transactions;
   bool failFetch;
   bool failSave;
+  // Pretend the list came from the device cache, for the offline banner
+  bool fromCache;
   int _nextId = 1;
 
   @override
-  Future<List<Transaction>> fetchTransactions() async {
+  Future<FetchResult<Transaction>> fetchTransactions() async {
     if (failFetch) {
       throw Exception('fetch failed');
     }
-    return List.of(_transactions);
+    return (items: List.of(_transactions), fromCache: fromCache);
   }
 
   @override
@@ -92,17 +96,17 @@ class StubBudgetRepository implements BudgetRepository {
   bool failFetch;
 
   @override
-  Future<List<Budget>> fetchBudgets() async {
+  Future<FetchResult<Budget>> fetchBudgets() async {
     if (failFetch) {
       throw Exception('fetch failed');
     }
-    return budgets;
+    return (items: budgets, fromCache: false);
   }
 }
 
 // Password 'correct' works, anything else is wrong credentials
 class StubAuthRepository implements AuthRepository {
-  StubAuthRepository({this.failNetwork = false});
+  StubAuthRepository({this.failNetwork = false, this.savedUser});
 
   static const user = AppUser(
     id: 'user-1',
@@ -112,6 +116,8 @@ class StubAuthRepository implements AuthRepository {
 
   bool failNetwork;
   int logoutCalls = 0;
+  // What restoreUser() returns, as if someone logged in on an earlier run
+  AppUser? savedUser;
 
   @override
   Future<AppUser> login(String username, String password) async {
@@ -128,4 +134,7 @@ class StubAuthRepository implements AuthRepository {
   Future<void> logout() async {
     logoutCalls++;
   }
+
+  @override
+  Future<AppUser?> restoreUser() async => savedUser;
 }

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../domain/models/transaction.dart';
 import 'fake_network.dart';
+import 'fetch_result.dart';
 import 'transaction_repository.dart';
 
 // Keeps everything in memory, so changes are gone after a restart
@@ -24,10 +25,13 @@ class FakeTransactionRepository implements TransactionRepository {
   int _nextId = 1;
 
   @override
-  Future<List<Transaction>> fetchTransactions() async {
+  Future<FetchResult<Transaction>> fetchTransactions() async {
     await _network.simulateRequest();
     // Read only copy so nobody changes our list from outside
-    return List.unmodifiable(_transactions);
+    return (
+      items: List<Transaction>.unmodifiable(_transactions),
+      fromCache: false,
+    );
   }
 
   @override

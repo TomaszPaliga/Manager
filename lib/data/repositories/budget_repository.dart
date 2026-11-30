@@ -1,6 +1,7 @@
 import '../../domain/models/budget.dart';
+import 'fetch_result.dart';
 
 // Read only for now, budgets are not editable in the app yet
 abstract interface class BudgetRepository {
-  Future<List<Budget>> fetchBudgets();
+  Future<FetchResult<Budget>> fetchBudgets();
 }

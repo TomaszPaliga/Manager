@@ -1,35 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
-import 'budgets/budgets_screen.dart';
-import 'dashboard/dashboard_screen.dart';
-import 'transactions/transactions_screen.dart';
+// The bottom bar around the three tabs. The tabs themselves come from the
+// StatefulShellRoute in router.dart, which keeps each tab alive and remembers
+// where you were in it (e.g. an open transaction).
+class HomeShell extends StatelessWidget {
+  const HomeShell({super.key, required this.navigationShell});
 
-class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
-
-  @override
-  State<HomeShell> createState() => _HomeShellState();
-}
-
-class _HomeShellState extends State<HomeShell> {
-  // Just which tab is open, so plain setState is fine here
-  int _index = 0;
+  final StatefulNavigationShell navigationShell;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // IndexedStack keeps the tabs alive, so the scroll position isn't lost
-      body: IndexedStack(
-        index: _index,
-        children: const [
-          DashboardScreen(),
-          TransactionsScreen(),
-          BudgetsScreen(),
-        ],
-      ),
+      body: navigationShell,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (index) => setState(() => _index = index),
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: (index) {
+          // Tapping the tab you're already on goes back to its first screen
+          navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          );
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.dashboard),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/auth_view_model.dart';
@@ -6,8 +7,8 @@ import '../core/formatters.dart';
 import '../core/widgets/empty_view.dart';
 import '../core/widgets/error_view.dart';
 import '../core/widgets/loading_view.dart';
+import '../core/widgets/offline_banner.dart';
 import '../core/widgets/transaction_tile.dart';
-import '../transactions/transaction_details_screen.dart';
 import '../transactions/transactions_view_model.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -22,6 +23,11 @@ class DashboardScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Dashboard'),
         actions: [
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings),
+            onPressed: () => context.go('/dashboard/settings'),
+          ),
           IconButton(
             tooltip: 'Log out',
             icon: const Icon(Icons.logout),
@@ -38,9 +44,12 @@ class DashboardScreen extends StatelessWidget {
         ),
         TransactionsLoaded(:final transactions) when transactions.isEmpty =>
           const EmptyView(message: 'No transactions yet.'),
-        TransactionsLoaded() => RefreshIndicator(
-          onRefresh: vm.load,
-          child: _DashboardContent(vm: vm),
+        TransactionsLoaded(:final fromCache) => OfflineAware(
+          offline: fromCache,
+          child: RefreshIndicator(
+            onRefresh: vm.load,
+            child: _DashboardContent(vm: vm),
+          ),
         ),
       },
     );
@@ -100,11 +109,8 @@ class _DashboardContent extends StatelessWidget {
         for (final transaction in vm.recent())
           TransactionTile(
             transaction: transaction,
-            onTap: () {
-              Navigator.of(
-                context,
-              ).push(TransactionDetailsScreen.route(transaction.id));
-            },
+            // Switches to the Transactions tab with this one open
+            onTap: () => context.go('/transactions/${transaction.id}'),
           ),
       ],
     );

@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/models/transaction.dart';
 import '../core/formatters.dart';
+import '../core/widgets/empty_view.dart';
+import '../core/widgets/error_view.dart';
+import '../core/widgets/loading_view.dart';
 import 'transaction_validators.dart';
 import 'transactions_view_model.dart';
 
@@ -11,12 +15,6 @@ class TransactionFormScreen extends StatefulWidget {
   const TransactionFormScreen({super.key, this.transactionId});
 
   final String? transactionId;
-
-  static Route<void> route({String? transactionId}) {
-    return MaterialPageRoute<void>(
-      builder: (_) => TransactionFormScreen(transactionId: transactionId),
-    );
-  }
 
   @override
   State<TransactionFormScreen> createState() => _TransactionFormScreenState();
@@ -45,14 +43,18 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     // Editing, so fill in the form with the current values
     final existing = context.read<TransactionsViewModel>().transactionById(id);
     if (existing != null) {
-      _existing = existing;
-      _titleController.text = existing.title;
-      _amountController.text = existing.amount.toStringAsFixed(2);
-      _noteController.text = existing.note ?? '';
-      _type = existing.type;
-      _category = existing.category;
-      _date = existing.date;
+      _fill(existing);
     }
+  }
+
+  void _fill(Transaction existing) {
+    _existing = existing;
+    _titleController.text = existing.title;
+    _amountController.text = existing.amount.toStringAsFixed(2);
+    _noteController.text = existing.note ?? '';
+    _type = existing.type;
+    _category = existing.category;
+    _date = existing.date;
   }
 
   @override
@@ -82,7 +84,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     // Same as in details, get these before the await
     final vm = context.read<TransactionsViewModel>();
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+    final router = GoRouter.of(context);
 
     final existing = _existing;
     final note = _noteController.text.trim();
@@ -108,7 +110,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     setState(() => _saving = false);
 
     if (saved) {
-      navigator.pop();
+      // After a reload there may be nothing to go back to
+      if (router.canPop()) {
+        router.pop();
+      } else {
+        router.go('/transactions');
+      }
     } else {
       messenger.showSnackBar(
         const SnackBar(content: Text('Could not save. Try again.')),
@@ -118,6 +125,31 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final id = widget.transactionId;
+    if (id != null && _existing == null) {
+      // Opened from the URL before the data arrived (e.g. browser reload
+      // on /transactions/x/edit). Wait for it instead of showing an empty
+      // form, which would save a new transaction instead of editing.
+      final vm = context.watch<TransactionsViewModel>();
+      final existing = vm.transactionById(id);
+      if (existing == null) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Edit transaction')),
+          body: switch (vm.state) {
+            TransactionsLoading() => const LoadingView(),
+            TransactionsError(:final message) => ErrorView(
+              message: message,
+              onRetry: vm.load,
+            ),
+            TransactionsLoaded() => const EmptyView(
+              message: 'This transaction no longer exists.',
+            ),
+          },
+        );
+      }
+      _fill(existing);
+    }
+
     final isEditing = _existing != null;
 
     return Scaffold(

@@ -40,6 +40,34 @@ class AuthViewModel extends ChangeNotifier {
 
   AuthState get state => _state;
 
+  // The router watches this to decide between /login and the rest of the app
+  bool get isSignedIn => _state is AuthLoggedIn;
+
+  AppUser? get user => switch (_state) {
+    AuthLoggedIn(:final user) => user,
+    _ => null,
+  };
+
+  // Called once in main.dart before the first frame, so someone who logged
+  // in yesterday lands on the dashboard and not on the login screen
+  Future<void> restoreSession() async {
+    try {
+      final user = await _repository.restoreUser();
+      if (user != null) {
+        _setState(AuthLoggedIn(user));
+      }
+    } catch (_) {
+      // Broken saved session, just show the login screen
+    }
+  }
+
+  // The server rejected our token, e.g. it was restarted
+  void sessionExpired() {
+    if (isSignedIn) {
+      _setState(const AuthError('Your session has expired. Log in again.'));
+    }
+  }
+
   Future<void> login(String username, String password) async {
     _setState(const AuthInProgress());
     try {
@@ -47,6 +75,8 @@ class AuthViewModel extends ChangeNotifier {
       _setState(AuthLoggedIn(user));
     } on InvalidCredentialsException {
       _setState(const AuthError('Wrong username or password.'));
+    } on ServerUnreachableException {
+      _setState(const AuthError("Can't reach the server. Is it running?"));
     } catch (_) {
       _setState(const AuthError('Could not log in. Try again.'));
     }

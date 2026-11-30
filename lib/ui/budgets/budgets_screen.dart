@@ -9,6 +9,7 @@ import '../core/formatters.dart';
 import '../core/widgets/empty_view.dart';
 import '../core/widgets/error_view.dart';
 import '../core/widgets/loading_view.dart';
+import '../core/widgets/offline_banner.dart';
 import '../transactions/transactions_view_model.dart';
 import 'budgets_view_model.dart';
 
@@ -39,19 +40,27 @@ class BudgetsScreen extends StatelessWidget {
         (BudgetsLoaded(:final budgets), TransactionsLoaded())
             when budgets.isEmpty =>
           const EmptyView(message: 'No budgets yet.'),
-        (BudgetsLoaded(:final budgets), TransactionsLoaded()) =>
-          RefreshIndicator(
-            onRefresh: budgetsVm.load,
-            child: ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: budgets.length,
-              itemBuilder: (context, index) {
-                final budget = budgets[index];
-                return _BudgetCard(
-                  budget: budget,
-                  spent: transactionsVm.spentIn(budget.category),
-                );
-              },
+        (
+          BudgetsLoaded(:final budgets, fromCache: final budgetsCached),
+          TransactionsLoaded(fromCache: final transactionsCached),
+        ) =>
+          OfflineAware(
+            offline: budgetsCached || transactionsCached,
+            child: RefreshIndicator(
+              // Both, since the bars need the limits and the spending
+              onRefresh: () =>
+                  Future.wait([budgetsVm.load(), transactionsVm.load()]),
+              child: ListView.builder(
+                padding: const EdgeInsets.all(12),
+                itemCount: budgets.length,
+                itemBuilder: (context, index) {
+                  final budget = budgets[index];
+                  return _BudgetCard(
+                    budget: budget,
+                    spent: transactionsVm.spentIn(budget.category),
+                  );
+                },
+              ),
             ),
           ),
       },

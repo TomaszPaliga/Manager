@@ -13,9 +13,11 @@ final class TransactionsLoading extends TransactionsState {
 }
 
 final class TransactionsLoaded extends TransactionsState {
-  const TransactionsLoaded(this.transactions);
+  const TransactionsLoaded(this.transactions, {this.fromCache = false});
 
   final List<Transaction> transactions;
+  // Saved copy from an earlier visit, the server couldn't be reached
+  final bool fromCache;
 }
 
 final class TransactionsError extends TransactionsState {
@@ -35,6 +37,11 @@ class TransactionsViewModel extends ChangeNotifier {
   bool _disposed = false;
 
   TransactionsState get state => _state;
+
+  bool get isOffline => switch (_state) {
+    TransactionsLoaded(:final fromCache) => fromCache,
+    _ => false,
+  };
 
   // Newest first, empty until the data has loaded
   List<Transaction> get transactions {
@@ -75,8 +82,13 @@ class TransactionsViewModel extends ChangeNotifier {
   Future<void> load() async {
     _setState(const TransactionsLoading());
     try {
-      final fetched = await _repository.fetchTransactions();
-      _setState(TransactionsLoaded(_newestFirst(fetched)));
+      final result = await _repository.fetchTransactions();
+      _setState(
+        TransactionsLoaded(
+          _newestFirst(result.items),
+          fromCache: result.fromCache,
+        ),
+      );
     } catch (_) {
       _setState(const TransactionsError('Could not load transactions.'));
     }
@@ -136,7 +148,9 @@ class TransactionsViewModel extends ChangeNotifier {
     final current = _state;
     if (current is TransactionsLoaded) {
       final changed = change(current.transactions);
-      _setState(TransactionsLoaded(_newestFirst(changed)));
+      _setState(
+        TransactionsLoaded(_newestFirst(changed), fromCache: current.fromCache),
+      );
     }
   }
 
@@ -144,6 +158,11 @@ class TransactionsViewModel extends ChangeNotifier {
     final sorted = [...transactions]
       ..sort((a, b) => b.date.compareTo(a.date));
     return List.unmodifiable(sorted);
+  }
+
+  // After logout, so the next user doesn't see this data for a moment
+  void clear() {
+    _setState(const TransactionsLoading());
   }
 
   void _setState(TransactionsState state) {
