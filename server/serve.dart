@@ -74,6 +74,8 @@ class _Api {
   // token -> username. Lost on restart, so the app has to log in again.
   final _sessions = <String, String>{};
   final _transactions = <String, List<Map<String, Object?>>>{};
+  // "username/transactionId" -> receipt photo
+  final _receipts = <String, _Receipt>{};
   final _random = Random.secure();
   var _nextId = 1;
 
@@ -134,12 +136,57 @@ class _Api {
         await _update(request, username, id);
       case ('DELETE', ['transactions', final id]):
         _transactionsOf(username).removeWhere((t) => t['id'] == id);
+        _receipts.remove('$username/$id');
         response.statusCode = HttpStatus.noContent;
+      case ('PUT', ['transactions', final id, 'receipt']):
+        await _saveReceipt(request, username, id);
+      case ('GET', ['transactions', final id, 'receipt']):
+        _sendReceipt(response, _receipts['$username/$id']);
       case ('GET', ['budgets']):
         _send(response, HttpStatus.ok, _sampleBudgets);
       default:
         _send(response, HttpStatus.notFound, {'error': 'Not found'});
     }
+  }
+
+  Future<void> _saveReceipt(
+    HttpRequest request,
+    String username,
+    String id,
+  ) async {
+    final exists = _transactionsOf(username).any((t) => t['id'] == id);
+    if (!exists) {
+      _send(request.response, HttpStatus.notFound, {'error': 'Not found'});
+      return;
+    }
+    final bytes = <int>[];
+    await for (final chunk in request) {
+      bytes.addAll(chunk);
+      // A phone photo after resizing in the app is far below this
+      if (bytes.length > _maxReceiptBytes) {
+        _send(request.response, HttpStatus.requestEntityTooLarge, {
+          'error': 'Photo too large',
+        });
+        return;
+      }
+    }
+    final type = request.headers.contentType;
+    if (bytes.isEmpty || type == null || type.primaryType != 'image') {
+      throw const FormatException('Expected an image');
+    }
+    _receipts['$username/$id'] = _Receipt(bytes, type.mimeType);
+    request.response.statusCode = HttpStatus.noContent;
+  }
+
+  void _sendReceipt(HttpResponse response, _Receipt? receipt) {
+    if (receipt == null) {
+      _send(response, HttpStatus.notFound, {'error': 'No receipt'});
+      return;
+    }
+    response
+      ..statusCode = HttpStatus.ok
+      ..headers.contentType = ContentType.parse(receipt.contentType)
+      ..add(receipt.bytes);
   }
 
   Future<void> _create(HttpRequest request, String username) async {
@@ -240,6 +287,15 @@ class _Api {
       ..headers.contentType = ContentType.json
       ..write(jsonEncode(body));
   }
+}
+
+const _maxReceiptBytes = 5 * 1024 * 1024;
+
+class _Receipt {
+  _Receipt(this.bytes, this.contentType);
+
+  final List<int> bytes;
+  final String contentType;
 }
 
 const _sampleBudgets = [

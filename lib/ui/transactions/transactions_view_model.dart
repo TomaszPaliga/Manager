@@ -20,10 +20,9 @@ final class TransactionsLoaded extends TransactionsState {
   final bool fromCache;
 }
 
+// No message here, the screen shows the translated one
 final class TransactionsError extends TransactionsState {
-  const TransactionsError(this.message);
-
-  final String message;
+  const TransactionsError();
 }
 
 // One instance for the whole app. Dashboard, list, details, form and budgets
@@ -90,7 +89,7 @@ class TransactionsViewModel extends ChangeNotifier {
         ),
       );
     } catch (_) {
-      _setState(const TransactionsError('Could not load transactions.'));
+      _setState(const TransactionsError());
     }
   }
 

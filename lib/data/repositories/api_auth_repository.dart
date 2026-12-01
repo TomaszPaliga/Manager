@@ -8,8 +8,7 @@ import '../services/manager_api.dart';
 import '../services/token_store.dart';
 import 'auth_repository.dart';
 
-// The password is checked by the server, the app only keeps the token it gets
-// back. Token goes to secure storage, the user's name to shared_preferences.
+
 class ApiAuthRepository implements AuthRepository {
   ApiAuthRepository({
     required this._api,
@@ -34,7 +33,7 @@ class ApiAuthRepository implements AuthRepository {
     } on FormatException {
       rethrow;
     } catch (_) {
-      // No answer at all: server not started, wrong address or a timeout
+  
       throw const ServerUnreachableException();
     }
 
@@ -57,7 +56,7 @@ class ApiAuthRepository implements AuthRepository {
     try {
       await _api.logout();
     } catch (_) {
-      // Offline or the token already expired, clear it locally anyway
+      
     }
     await _tokens.clear();
     await _store.clearUserData();

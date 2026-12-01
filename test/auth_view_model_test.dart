@@ -27,7 +27,7 @@ void main() {
 
     final state = vm.state;
     expect(state, isA<AuthError>());
-    expect((state as AuthError).message, 'Wrong username or password.');
+    expect((state as AuthError).reason, AuthFailure.wrongCredentials);
   });
 
   // Different message from wrong credentials
@@ -38,7 +38,7 @@ void main() {
 
     final state = vm.state;
     expect(state, isA<AuthError>());
-    expect((state as AuthError).message, 'Could not log in. Try again.');
+    expect((state as AuthError).reason, AuthFailure.other);
   });
 
   test('logout() returns to the logged-out state', () async {

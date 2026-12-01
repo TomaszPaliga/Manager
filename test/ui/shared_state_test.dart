@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manager/domain/models/budget.dart';
 import 'package:manager/domain/models/transaction.dart';
@@ -8,6 +7,7 @@ import 'package:manager/ui/dashboard/dashboard_screen.dart';
 import 'package:manager/ui/transactions/transactions_view_model.dart';
 import 'package:provider/provider.dart';
 
+import '../support/localized_app.dart';
 import '../support/stub_repositories.dart';
 
 void main() {
@@ -21,7 +21,7 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: vm,
-        child: const MaterialApp(home: DashboardScreen()),
+        child: const LocalizedApp(home: DashboardScreen()),
       ),
     );
     await tester.pumpAndSettle();
@@ -63,7 +63,7 @@ void main() {
               create: (_) => BudgetsViewModel(budgets)..load(),
             ),
           ],
-          child: const MaterialApp(home: BudgetsScreen()),
+          child: const LocalizedApp(home: BudgetsScreen()),
         ),
       );
       await tester.pumpAndSettle();

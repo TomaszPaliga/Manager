@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/app_localizations.dart';
+
 // The bottom bar around the three tabs. The tabs themselves come from the
 // StatefulShellRoute in router.dart, which keeps each tab alive and remembers
 // where you were in it (e.g. an open transaction).
@@ -11,6 +13,7 @@ class HomeShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
@@ -22,18 +25,18 @@ class HomeShell extends StatelessWidget {
             initialLocation: index == navigationShell.currentIndex,
           );
         },
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.dashboard),
-            label: 'Dashboard',
+            icon: const Icon(Icons.dashboard),
+            label: l10n.dashboardTitle,
           ),
           NavigationDestination(
-            icon: Icon(Icons.receipt_long),
-            label: 'Transactions',
+            icon: const Icon(Icons.receipt_long),
+            label: l10n.transactionsTitle,
           ),
           NavigationDestination(
-            icon: Icon(Icons.pie_chart),
-            label: 'Budgets',
+            icon: const Icon(Icons.pie_chart),
+            label: l10n.budgetsTitle,
           ),
         ],
       ),

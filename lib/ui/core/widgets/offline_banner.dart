@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/app_localizations.dart';
+
 // Strip on top of a screen when it shows saved data instead of fresh data
 class OfflineBanner extends StatelessWidget {
   const OfflineBanner({super.key});
@@ -13,11 +15,13 @@ class OfflineBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            Icon(Icons.cloud_off, color: colors.onTertiaryContainer),
+            ExcludeSemantics(
+              child: Icon(Icons.cloud_off, color: colors.onTertiaryContainer),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                "You're offline. Showing saved data, pull down to try again.",
+                AppLocalizations.of(context).offlineBanner,
                 style: TextStyle(color: colors.onTertiaryContainer),
               ),
             ),

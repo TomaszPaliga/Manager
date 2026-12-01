@@ -3,12 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/models/transaction.dart';
+import '../../l10n/app_localizations.dart';
 import '../core/category_icons.dart';
 import '../core/formatters.dart';
+import '../core/labels.dart';
 import '../core/widgets/empty_view.dart';
 import '../core/widgets/error_view.dart';
 import '../core/widgets/loading_view.dart';
 import '../core/widgets/offline_banner.dart';
+import '../receipts/receipt_section.dart';
 import 'transactions_view_model.dart';
 
 // Gets only the id (from the URL /transactions/:id) and reads the transaction
@@ -24,20 +27,21 @@ class TransactionDetailsScreen extends StatelessWidget {
     final vm = context.read<TransactionsViewModel>();
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
+    final l10n = AppLocalizations.of(context);
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete this transaction?'),
+        title: Text(l10n.deleteQuestion),
         actions: [
           // A dialog isn't a route in router.dart, so Navigator.pop is right
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -50,31 +54,30 @@ class TransactionDetailsScreen extends StatelessWidget {
     router.go('/transactions');
     final deleted = await vm.delete(transactionId);
     if (!deleted) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not delete the transaction.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.errorDelete)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<TransactionsViewModel>();
+    final l10n = AppLocalizations.of(context);
     // Can be null if it was deleted in the meantime
     final transaction = vm.transactionById(transactionId);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Transaction'),
+        title: Text(l10n.transactionTitle),
         actions: [
           if (transaction != null) ...[
             IconButton(
-              tooltip: 'Edit',
+              tooltip: l10n.edit,
               icon: const Icon(Icons.edit),
               onPressed: () =>
                   context.go('/transactions/$transactionId/edit'),
             ),
             IconButton(
-              tooltip: 'Delete',
+              tooltip: l10n.delete,
               icon: const Icon(Icons.delete),
               onPressed: () => _confirmDelete(context),
             ),
@@ -83,13 +86,13 @@ class TransactionDetailsScreen extends StatelessWidget {
       ),
       body: switch (vm.state) {
         TransactionsLoading() => const LoadingView(),
-        TransactionsError(:final message) => ErrorView(
-          message: message,
+        TransactionsError() => ErrorView(
+          message: l10n.errorLoadTransactions,
           onRetry: vm.load,
         ),
         TransactionsLoaded(:final fromCache) =>
           transaction == null
-              ? const EmptyView(message: 'This transaction no longer exists.')
+              ? EmptyView(message: l10n.transactionGone)
               : OfflineAware(
                   offline: fromCache,
                   child: _TransactionDetails(transaction: transaction),
@@ -106,6 +109,7 @@ class _TransactionDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isIncome = transaction.type == TransactionType.income;
     final note = transaction.note;
 
@@ -118,37 +122,46 @@ class _TransactionDetails extends StatelessWidget {
           style: TextStyle(
             fontSize: 36,
             fontWeight: FontWeight.bold,
-            color: isIncome ? Colors.green : Colors.red,
+            color: isIncome ? incomeColor(context) : expenseColor(context),
           ),
         ),
         const SizedBox(height: 8),
-        Text(
-          transaction.title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 20),
+        // Screen readers can jump straight to this heading
+        Semantics(
+          header: true,
+          child: Text(
+            transaction.title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 20),
+          ),
         ),
         const SizedBox(height: 16),
         ListTile(
-          leading: Icon(transaction.category.icon),
-          title: const Text('Category'),
-          subtitle: Text(transaction.category.label),
+          leading: ExcludeSemantics(child: Icon(transaction.category.icon)),
+          title: Text(l10n.category),
+          subtitle: Text(transaction.category.labelIn(l10n)),
         ),
         ListTile(
-          leading: const Icon(Icons.calendar_today),
-          title: const Text('Date'),
+          leading: const ExcludeSemantics(child: Icon(Icons.calendar_today)),
+          title: Text(l10n.date),
           subtitle: Text(formatDate(transaction.date)),
         ),
         ListTile(
-          leading: const Icon(Icons.swap_vert),
-          title: const Text('Type'),
-          subtitle: Text(isIncome ? 'Income' : 'Expense'),
+          leading: const ExcludeSemantics(child: Icon(Icons.swap_vert)),
+          title: Text(l10n.type),
+          subtitle: Text(isIncome ? l10n.income : l10n.expense),
         ),
         if (note != null)
           ListTile(
-            leading: const Icon(Icons.notes),
-            title: const Text('Note'),
+            leading: const ExcludeSemantics(child: Icon(Icons.notes)),
+            title: Text(l10n.note),
             subtitle: Text(note),
           ),
+        const SizedBox(height: 16),
+        ReceiptSection(
+          transactionId: transaction.id,
+          transactionTitle: transaction.title,
+        ),
       ],
     );
   }

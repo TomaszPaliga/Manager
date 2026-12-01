@@ -1,0 +1,133 @@
+{
+  "@@locale": "en",
+  "appTitle": "Manager",
+  "welcome": "Welcome To Manager!",
+  "username": "Username",
+  "password": "Password",
+  "enterUsername": "Enter your username",
+  "enterPassword": "Enter your password",
+  "logIn": "Log in",
+  "logOut": "Log out",
+  "demoAccount": "Demo account: demo / demo123",
+  "errorWrongCredentials": "Wrong username or password.",
+  "errorServerUnreachable": "Can't reach the server. Is it running?",
+  "errorLoginFailed": "Could not log in. Try again.",
+  "errorSessionExpired": "Your session has expired. Log in again.",
+  "dashboardTitle": "Dashboard",
+  "transactionsTitle": "Transactions",
+  "budgetsTitle": "Budgets",
+  "settingsTitle": "Settings",
+  "totalBalance": "Total Balance",
+  "income": "Income",
+  "expenses": "Expenses",
+  "expense": "Expense",
+  "recentTransactions": "Recent Transactions",
+  "transactionCount": "{count, plural, =1{1 transaction} other{{count} transactions}}",
+  "@transactionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noTransactions": "No transactions yet.",
+  "noTransactionsHint": "No transactions yet. Tap + to add one.",
+  "addTransaction": "Add transaction",
+  "errorLoadTransactions": "Could not load transactions.",
+  "errorLoadBudgets": "Could not load budgets.",
+  "retry": "Retry",
+  "offlineBanner": "You're offline. Showing saved data, pull down to try again.",
+  "transactionTitle": "Transaction",
+  "edit": "Edit",
+  "delete": "Delete",
+  "cancel": "Cancel",
+  "deleteQuestion": "Delete this transaction?",
+  "errorDelete": "Could not delete the transaction.",
+  "transactionGone": "This transaction no longer exists.",
+  "category": "Category",
+  "date": "Date",
+  "type": "Type",
+  "note": "Note",
+  "newTransaction": "New transaction",
+  "editTransaction": "Edit transaction",
+  "title": "Title",
+  "amount": "Amount",
+  "noteOptional": "Note (optional)",
+  "save": "Save",
+  "errorSave": "Could not save. Try again.",
+  "titleRequired": "Enter a title",
+  "titleTooLong": "Use at most {max} characters",
+  "@titleTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "amountRequired": "Enter an amount",
+  "amountFormat": "Enter a number such as 12.50",
+  "amountNotPositive": "The amount must be greater than 0",
+  "amountTooLarge": "The amount is too large",
+  "noBudgets": "No budgets yet.",
+  "spentOfLimit": "{spent} / {limit}",
+  "@spentOfLimit": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "overBy": "Over by {amount}",
+  "@overBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "signedInAs": "Signed in as {username}",
+  "@signedInAs": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "theme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "savedOnDevice": "Saved on this device only.",
+  "receipt": "Receipt",
+  "noReceipt": "No receipt yet.",
+  "takePhoto": "Take photo",
+  "chooseFromGallery": "Choose from gallery",
+  "receiptSaved": "Receipt saved.",
+  "receiptUploadFailed": "Could not upload the receipt. Try again.",
+  "receiptLoadFailed": "Could not load the receipt.",
+  "photoDenied": "No access to the camera or photos. You can allow it in the system settings.",
+  "photoUnavailable": "The camera or gallery is not available on this device.",
+  "receiptPhotoLabel": "Photo of the receipt for {title}",
+  "@receiptPhotoLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "categorySalary": "Salary",
+  "categoryGroceries": "Groceries",
+  "categoryEatingOut": "Eating out",
+  "categoryTransport": "Transport",
+  "categorySubscriptions": "Subscriptions",
+  "categoryHealth": "Health",
+  "categoryShopping": "Shopping",
+  "categoryBills": "Bills",
+  "categoryPets": "Pets",
+  "categoryEntertainment": "Entertainment",
+  "categoryOther": "Other",
+  "language": "Language"
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../router.dart';
 import 'auth/auth_view_model.dart';
 import 'core/theme_mode.dart';
@@ -41,10 +42,16 @@ class _ManagerAppState extends State<ManagerApp> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.watch<SettingsViewModel>().theme;
+    final settings = context.watch<SettingsViewModel>();
+    final theme = settings.theme;
 
     return MaterialApp.router(
-      title: 'Manager',
+      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+      // English and Polish from lib/l10n. English unless the user picked
+      // Polish with the EN / PL switch (login screen or Settings).
+      locale: Locale(settings.language.code),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false, // Removes the debug banner
       routerConfig: _router,
       themeMode: theme.themeMode,

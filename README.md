@@ -1,9 +1,45 @@
 # Manager
 
+[![CI](https://github.com/TomaszPaliga/Manager/actions/workflows/ci.yml/badge.svg)](https://github.com/TomaszPaliga/Manager/actions/workflows/ci.yml)
+
 A multiplatform Flutter app for tracking personal finances: log in, see your
-balance, record income and expenses, and compare spending with your budgets.
+balance, record income and expenses, keep a photo of the receipt with each
+transaction, and compare spending with your budgets. It is meant for students
+and anyone who wants a simple overview of where their money goes, without
+connecting a bank account. In English, with a switch to Polish on the login
+screen.
+
+| Dashboard | Transactions | Details with receipt | Budgets | Polish |
+| --------- | ------------ | -------------------- | ------- | ------ |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Transactions](docs/screenshots/transactions.png) | ![Details](docs/screenshots/details.png) | ![Budgets](docs/screenshots/budgets.png) | ![Polish](docs/screenshots/polish.png) |
+
+## Download
+
+Version 1.0.0 is on the [Releases page](https://github.com/TomaszPaliga/Manager/releases/tag/v1.0.0):
+
+- `manager-v1.0.0-demo.apk` works on its own with sample data, log in with
+  `demo` / `demo123`.
+- `manager-v1.0.0.apk` talks to the API on the computer that runs the Android
+  emulator (`dart run server/serve.dart`, see below).
+
+The APKs are signed with the debug key, which is fine for this course but not
+for Google Play.
 
 ## How to run
+
+**Requirements:** Flutter (stable, Dart 3.13 or newer), for Android also
+Android Studio with an emulator. On Windows, Developer Mode must be on
+(plugins need symlinks), and `flutter run -d windows` needs the C++ ATL
+component from Visual Studio for `flutter_secure_storage`.
+
+After cloning, once:
+
+```
+flutter pub get
+dart run flutter_launcher_icons
+```
+
+`flutter pub get` also generates the translations in `lib/l10n/`.
 
 **From VS Code:** pick a device in the bottom right corner, open Run and Debug
 and choose one of the configurations from `.vscode/launch.json`, then press F5:
@@ -79,8 +115,8 @@ or a direct link works too.
 
 ## Data
 
-- **Server:** transactions (read, add, edit, delete) and budgets (read) come
-  from our own API in `server/serve.dart`. It keeps data in memory, so it
+- **Server:** transactions (read, add, edit, delete), budgets (read) and
+  receipt photos (read, upload) come from our own API in `server/serve.dart`. It keeps data in memory, so it
   resets when the server stops.
 - **Login:** the server checks the password and returns a token. The app keeps
   the token in `flutter_secure_storage` (not in shared_preferences) and sends
@@ -97,19 +133,77 @@ or a direct link works too.
 No passwords or keys are in the code: the server address comes from
 `--dart-define`, and real user passwords go in the ignored `server/users.json`.
 
+## Device feature: receipt photos
+
+On the details screen of a transaction you can **take a photo** of the
+receipt or **choose one from the gallery**. The photo is resized in the app
+and stored on the server next to the transaction, so it works the same on a
+phone and in the browser.
+
+- **Plugin:** `image_picker`, used only in
+  `lib/data/services/image_picker_photo_service.dart`. Everything else talks
+  to the `PhotoService` interface, tests use `FakePhotoService`.
+- **Permissions:** asked only when you tap one of the two buttons, never at
+  start-up. iOS shows the texts from `NSCameraUsageDescription` and
+  `NSPhotoLibraryUsageDescription` in `ios/Runner/Info.plist`. On Android
+  the system camera app and the photo picker are used, so no extra permission
+  is needed.
+- **Denied or no camera:** every outcome is a value (`PhotoPicked`,
+  `PhotoCancelled`, `PhotoDenied`, `PhotoUnavailable`). Denied and
+  unavailable show a message, the rest of the app keeps working.
+- **Offline:** an existing receipt can't be loaded and a new one can't be
+  saved; the screen says so and offers Retry.
+
+## Languages and accessibility
+
+- English and Polish, from `lib/l10n/app_en.arb` and `app_pl.arb`. The app
+  starts in English; the EN / PL switch in the top corner of the login screen
+  (and in Settings) changes the language at once and is remembered on the
+  device. Plural forms are handled ("1 transakcja",
+  "3 transakcje", "5 transakcji"). View models hold no text, screens choose
+  the translated message.
+- Every icon button has a tooltip, decorative icons are hidden from screen
+  readers, titles are marked as headings, tap targets are at least 48×48 and
+  the income/expense colours pass the contrast check. Layouts are tested at
+  200% text size.
+
+## Tests and CI
+
+```
+flutter test
+```
+
+About 100 tests, none needs a device, the server or a network:
+
+- **Unit:** view models (including failure paths), models and JSON parsing,
+  validators, translations, the router redirect, the HTTP service with
+  `MockClient`, repositories with cache and login, and the mapping of every
+  camera/gallery outcome.
+- **Widget:** every main screen in loading, empty, error and loaded state,
+  the form, navigation through the real router, shared state, offline banner,
+  receipt photos with a denied permission.
+- **Accessibility:** `meetsGuideline` for tap targets, labels and contrast on
+  the login and transaction screens, plus 200% text size.
+
+GitHub Actions (`.github/workflows/ci.yml`) checks formatting, runs
+`flutter analyze` and `flutter test` on every pull request. On `main` it also
+builds both release APKs and attaches them to the run as an artifact.
+
 ## Architecture
 
 ```
 lib/
 ├── main.dart              composition root: real or fake repositories
 ├── router.dart            all routes and URLs, login redirect
+├── l10n/                  app_en.arb, app_pl.arb (+ generated code)
 ├── domain/
 │   ├── exceptions.dart
 │   └── models/            Transaction, Budget, AppUser, ThemePreference,
-│                          fromJson / toJson
+│                          PhotoResult, fromJson / toJson
 ├── data/
 │   ├── services/          ManagerApi (HTTP), LocalStore (shared_preferences),
-│   │                      TokenStore (flutter_secure_storage)
+│   │                      TokenStore (flutter_secure_storage),
+│   │                      PhotoService (image_picker)
 │   └── repositories/      interfaces, Api* and Fake* implementations
 └── ui/
     ├── app.dart           MaterialApp.router and the theme
@@ -119,6 +213,7 @@ lib/
     ├── dashboard/         dashboard screen
     ├── transactions/      TransactionsViewModel, list, details, form
     ├── budgets/           BudgetsViewModel, budgets screen
+    ├── receipts/          ReceiptsViewModel, receipt section
     └── settings/          SettingsViewModel, settings screen
 server/
 ├── serve.dart             local API (dart:io)
@@ -130,7 +225,7 @@ flow back from a tap on a screen, through a view model method, to the
 repository. Services know HTTP and storage and nothing about models. The
 repositories decide what to do when the network fails (use the cache) and turn
 JSON into models. Screens and view models never import `http`,
-`shared_preferences` or `flutter_secure_storage`.
+`shared_preferences`, `flutter_secure_storage` or `image_picker`.
 
 **State management: provider + ChangeNotifier.** It is the approach used in the
 lab example, it needs little code, and it keeps view models plain Dart classes
@@ -155,3 +250,13 @@ the transaction list, in the details and in the budget bars.
 | `TransactionRepository` | Reading, adding, editing, deleting transactions | `ApiTransactionRepository`, `FakeTransactionRepository`  |
 | `BudgetRepository`      | Reading spending limits per category            | `ApiBudgetRepository`, `FakeBudgetRepository`            |
 | `SettingsRepository`    | The theme setting, stored on the device         | `LocalSettingsRepository`, `InMemorySettingsRepository`  |
+| `ReceiptRepository`     | Receipt photos of transactions                  | `ApiReceiptRepository`, `InMemoryReceiptRepository`      |
+
+## Team
+
+TODO: names, and who was responsible for what, agreed by both of you.
+
+| Member | Responsible for |
+| ------ | --------------- |
+| Tomasz Paliga | TODO |
+| TODO | TODO |

@@ -9,6 +9,7 @@ class LocalStore {
   static const _budgetsKey = 'cache_budgets';
   static const _userKey = 'signed_in_user';
   static const _themeKey = 'settings_theme';
+  static const _languageKey = 'settings_language';
 
   final SharedPreferences _prefs;
 
@@ -30,8 +31,13 @@ class LocalStore {
 
   Future<void> saveThemeName(String name) => _prefs.setString(_themeKey, name);
 
+  String? get languageCode => _prefs.getString(_languageKey);
+
+  Future<void> saveLanguageCode(String code) =>
+      _prefs.setString(_languageKey, code);
+
   // On logout, so the next person on this device doesn't see our data.
-  // The theme stays, it's a device setting.
+  // The theme and the language stay, they're device settings.
   Future<void> clearUserData() async {
     await _prefs.remove(_transactionsKey);
     await _prefs.remove(_budgetsKey);

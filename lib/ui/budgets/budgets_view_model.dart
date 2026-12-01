@@ -20,10 +20,9 @@ final class BudgetsLoaded extends BudgetsState {
   final bool fromCache;
 }
 
+// No message here, the screen shows the translated one
 final class BudgetsError extends BudgetsState {
-  const BudgetsError(this.message);
-
-  final String message;
+  const BudgetsError();
 }
 
 // Only loads the limits, the spent amounts come from TransactionsViewModel
@@ -43,7 +42,7 @@ class BudgetsViewModel extends ChangeNotifier {
       final result = await _repository.fetchBudgets();
       _setState(BudgetsLoaded(result.items, fromCache: result.fromCache));
     } catch (_) {
-      _setState(const BudgetsError('Could not load budgets.'));
+      _setState(const BudgetsError());
     }
   }
 

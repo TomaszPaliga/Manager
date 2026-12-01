@@ -23,10 +23,13 @@ final class AuthLoggedIn extends AuthState {
   final AppUser user;
 }
 
-final class AuthError extends AuthState {
-  const AuthError(this.message);
+// Why logging in failed. The login screen picks the translated text.
+enum AuthFailure { wrongCredentials, serverUnreachable, sessionExpired, other }
 
-  final String message;
+final class AuthError extends AuthState {
+  const AuthError(this.reason);
+
+  final AuthFailure reason;
 }
 
 class AuthViewModel extends ChangeNotifier {
@@ -64,7 +67,7 @@ class AuthViewModel extends ChangeNotifier {
   // The server rejected our token, e.g. it was restarted
   void sessionExpired() {
     if (isSignedIn) {
-      _setState(const AuthError('Your session has expired. Log in again.'));
+      _setState(const AuthError(AuthFailure.sessionExpired));
     }
   }
 
@@ -74,11 +77,11 @@ class AuthViewModel extends ChangeNotifier {
       final user = await _repository.login(username, password);
       _setState(AuthLoggedIn(user));
     } on InvalidCredentialsException {
-      _setState(const AuthError('Wrong username or password.'));
+      _setState(const AuthError(AuthFailure.wrongCredentials));
     } on ServerUnreachableException {
-      _setState(const AuthError("Can't reach the server. Is it running?"));
+      _setState(const AuthError(AuthFailure.serverUnreachable));
     } catch (_) {
-      _setState(const AuthError('Could not log in. Try again.'));
+      _setState(const AuthError(AuthFailure.other));
     }
   }
 

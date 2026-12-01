@@ -7,8 +7,7 @@ import '../services/manager_api.dart';
 import 'fetch_result.dart';
 import 'transaction_repository.dart';
 
-// Server data with a local copy of the last good response.
-// Offline: reading falls back to the copy, saving fails with an error.
+
 class ApiTransactionRepository implements TransactionRepository {
   ApiTransactionRepository({required this._api, required this._store});
 
@@ -22,11 +21,11 @@ class ApiTransactionRepository implements TransactionRepository {
       await _store.saveCachedTransactionsJson(jsonEncode(json));
       return (items: parseItems(json, Transaction.fromJson), fromCache: false);
     } catch (e) {
-      // Logged out on the server, old data would be misleading here
+      
       if (e is ApiException && e.isUnauthorized) {
         rethrow;
       }
-      // No network, a timeout, or a response we couldn't read
+
       final cached = _cachedItems();
       if (cached == null) {
         // Offline and never loaded before, nothing to show
@@ -74,8 +73,7 @@ class ApiTransactionRepository implements TransactionRepository {
     return parseItems(_decode(cached), Transaction.fromJson);
   }
 
-  // Keeps the saved copy in line with what we just changed on the server,
-  // so an offline restart doesn't show a stale list
+ 
   Future<void> _updateCache(
     List<JsonMap> Function(List<JsonMap> list) change,
   ) async {

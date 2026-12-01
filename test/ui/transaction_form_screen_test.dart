@@ -5,6 +5,7 @@ import 'package:manager/ui/transactions/transaction_form_screen.dart';
 import 'package:manager/ui/transactions/transactions_view_model.dart';
 import 'package:provider/provider.dart';
 
+import '../support/localized_app.dart';
 import '../support/stub_repositories.dart';
 
 // Opens the form from another screen so pop() has somewhere to go back to.
@@ -33,7 +34,7 @@ Future<void> openForm(WidgetTester tester, TransactionsViewModel vm) async {
   await tester.pumpWidget(
     ChangeNotifierProvider.value(
       value: vm,
-      child: MaterialApp.router(routerConfig: router),
+      child: LocalizedApp(router: router),
     ),
   );
   await tester.tap(find.text('Open form'));

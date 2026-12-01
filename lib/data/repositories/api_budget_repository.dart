@@ -7,7 +7,7 @@ import '../services/manager_api.dart';
 import 'budget_repository.dart';
 import 'fetch_result.dart';
 
-// Same idea as ApiTransactionRepository, but read only
+
 class ApiBudgetRepository implements BudgetRepository {
   ApiBudgetRepository({required this._api, required this._store});
 

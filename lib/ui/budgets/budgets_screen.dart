@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/models/budget.dart';
+import '../../l10n/app_localizations.dart';
 import '../core/category_icons.dart';
 import '../core/formatters.dart';
+import '../core/labels.dart';
 import '../core/widgets/empty_view.dart';
 import '../core/widgets/error_view.dart';
 import '../core/widgets/loading_view.dart';
@@ -22,24 +24,25 @@ class BudgetsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final budgetsVm = context.watch<BudgetsViewModel>();
     final transactionsVm = context.watch<TransactionsViewModel>();
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Budgets')),
+      appBar: AppBar(title: Text(l10n.budgetsTitle)),
       // Needs both loaded, errors go first so Retry is always reachable
       body: switch ((budgetsVm.state, transactionsVm.state)) {
-        (BudgetsError(:final message), _) => ErrorView(
-          message: message,
+        (BudgetsError(), _) => ErrorView(
+          message: l10n.errorLoadBudgets,
           onRetry: budgetsVm.load,
         ),
-        (_, TransactionsError(:final message)) => ErrorView(
-          message: message,
+        (_, TransactionsError()) => ErrorView(
+          message: l10n.errorLoadTransactions,
           onRetry: transactionsVm.load,
         ),
         (BudgetsLoading(), _) => const LoadingView(),
         (_, TransactionsLoading()) => const LoadingView(),
         (BudgetsLoaded(:final budgets), TransactionsLoaded())
             when budgets.isEmpty =>
-          const EmptyView(message: 'No budgets yet.'),
+          EmptyView(message: l10n.noBudgets),
         (
           BudgetsLoaded(:final budgets, fromCache: final budgetsCached),
           TransactionsLoaded(fromCache: final transactionsCached),
@@ -77,6 +80,7 @@ class _BudgetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     final isOver = spent > budget.limit;
     // min so the bar stops at 100% when you're over the limit
     final progress = budget.limit > 0 ? min(spent / budget.limit, 1.0) : 1.0;
@@ -89,11 +93,15 @@ class _BudgetCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(budget.category.icon),
+                ExcludeSemantics(child: Icon(budget.category.icon)),
                 const SizedBox(width: 8),
-                Expanded(child: Text(budget.category.label)),
-                Text('${formatMoney(spent)} / ${formatMoney(budget.limit)}'),
+                Expanded(child: Text(budget.category.labelIn(l10n))),
               ],
+            ),
+            const SizedBox(height: 4),
+            // Own line, so it doesn't push the name off screen at 200% text
+            Text(
+              l10n.spentOfLimit(formatMoney(spent), formatMoney(budget.limit)),
             ),
             const SizedBox(height: 12),
             LinearProgressIndicator(
@@ -103,7 +111,7 @@ class _BudgetCard extends StatelessWidget {
             if (isOver) ...[
               const SizedBox(height: 8),
               Text(
-                'Over by ${formatMoney(spent - budget.limit)}',
+                l10n.overBy(formatMoney(spent - budget.limit)),
                 style: TextStyle(color: colors.error),
               ),
             ],

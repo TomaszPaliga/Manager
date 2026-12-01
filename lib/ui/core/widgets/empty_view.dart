@@ -14,12 +14,12 @@ class EmptyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48),
+            ExcludeSemantics(child: Icon(icon, size: 48)),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
           ],

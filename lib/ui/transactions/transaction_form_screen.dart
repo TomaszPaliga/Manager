@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/models/transaction.dart';
+import '../../l10n/app_localizations.dart';
 import '../core/formatters.dart';
+import '../core/labels.dart';
 import '../core/widgets/empty_view.dart';
 import '../core/widgets/error_view.dart';
 import '../core/widgets/loading_view.dart';
@@ -85,6 +87,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final vm = context.read<TransactionsViewModel>();
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
+    final l10n = AppLocalizations.of(context);
 
     final existing = _existing;
     final note = _noteController.text.trim();
@@ -117,14 +120,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         router.go('/transactions');
       }
     } else {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not save. Try again.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.errorSave)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final id = widget.transactionId;
     if (id != null && _existing == null) {
       // Opened from the URL before the data arrived (e.g. browser reload
@@ -134,16 +136,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       final existing = vm.transactionById(id);
       if (existing == null) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Edit transaction')),
+          appBar: AppBar(title: Text(l10n.editTransaction)),
           body: switch (vm.state) {
             TransactionsLoading() => const LoadingView(),
-            TransactionsError(:final message) => ErrorView(
-              message: message,
+            TransactionsError() => ErrorView(
+              message: l10n.errorLoadTransactions,
               onRetry: vm.load,
             ),
-            TransactionsLoaded() => const EmptyView(
-              message: 'This transaction no longer exists.',
-            ),
+            TransactionsLoaded() => EmptyView(message: l10n.transactionGone),
           },
         );
       }
@@ -154,7 +154,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit transaction' : 'New transaction'),
+        title: Text(isEditing ? l10n.editTransaction : l10n.newTransaction),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -165,33 +165,37 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             children: [
               TextFormField(
                 controller: _titleController,
-                decoration: const InputDecoration(labelText: 'Title'),
+                decoration: InputDecoration(labelText: l10n.title),
                 textInputAction: TextInputAction.next,
-                validator: validateTitle,
+                validator: (value) => validateTitle(value)?.message(l10n),
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _amountController,
-                decoration: const InputDecoration(labelText: 'Amount'),
+                decoration: InputDecoration(labelText: l10n.amount),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
                 textInputAction: TextInputAction.next,
-                validator: validateAmount,
+                validator: (value) => validateAmount(value)?.message(l10n),
               ),
               const SizedBox(height: 16),
               SegmentedButton<TransactionType>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: TransactionType.expense,
-                    label: Text('Expense'),
+                    label: Text(l10n.expense),
                   ),
                   ButtonSegment(
                     value: TransactionType.income,
-                    label: Text('Income'),
+                    label: Text(l10n.income),
                   ),
                 ],
                 selected: {_type},
+                // The default 40 px is below the 48 px minimum tap size
+                style: const ButtonStyle(
+                  minimumSize: WidgetStatePropertyAll(Size(0, 48)),
+                ),
                 onSelectionChanged: (selection) {
                   setState(() => _type = selection.first);
                 },
@@ -199,12 +203,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               const SizedBox(height: 16),
               DropdownButtonFormField<TransactionCategory>(
                 initialValue: _category,
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: InputDecoration(labelText: l10n.category),
                 items: [
                   for (final category in TransactionCategory.values)
                     DropdownMenuItem(
                       value: category,
-                      child: Text(category.label),
+                      child: Text(category.labelIn(l10n)),
                     ),
                 ],
                 onChanged: (category) {
@@ -216,17 +220,17 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.calendar_today),
-                title: const Text('Date'),
+                leading: const ExcludeSemantics(
+                  child: Icon(Icons.calendar_today),
+                ),
+                title: Text(l10n.date),
                 subtitle: Text(formatDate(_date)),
                 onTap: _pickDate,
               ),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _noteController,
-                decoration: const InputDecoration(
-                  labelText: 'Note (optional)',
-                ),
+                decoration: InputDecoration(labelText: l10n.noteOptional),
                 maxLines: 2,
               ),
               const SizedBox(height: 24),
@@ -237,7 +241,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Save'),
+                    : Text(l10n.save),
               ),
             ],
           ),

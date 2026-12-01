@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -62,16 +63,51 @@ class ManagerApi {
     return _decodeList(await _send('GET', '/budgets'));
   }
 
+  // null when there is no receipt (the server answers 404)
+  Future<Uint8List?> fetchReceipt(String transactionId) async {
+    try {
+      final response = await _send('GET', _receiptPath(transactionId));
+      return response.bodyBytes;
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> uploadReceipt(
+    String transactionId,
+    Uint8List bytes,
+    String contentType,
+  ) async {
+    await _send(
+      'PUT',
+      _receiptPath(transactionId),
+      bytes: bytes,
+      bytesType: contentType,
+    );
+  }
+
+  String _receiptPath(String transactionId) =>
+      '/transactions/${Uri.encodeComponent(transactionId)}/receipt';
+
+  // body is sent as JSON, bytes as they are (for photos)
   Future<http.Response> _send(
     String method,
     String path, {
     Object? body,
+    List<int>? bytes,
+    String? bytesType,
     bool signedIn = true,
     bool reportUnauthorized = true,
   }) async {
     final headers = {'Accept': 'application/json'};
     if (body != null) {
       headers['Content-Type'] = 'application/json';
+    }
+    if (bytes != null) {
+      headers['Content-Type'] = bytesType ?? 'application/octet-stream';
     }
     if (signedIn) {
       final token = await _tokenStore.read();
@@ -82,7 +118,7 @@ class ManagerApi {
     }
 
     final uri = Uri.parse('$baseUrl$path');
-    final encoded = body == null ? null : jsonEncode(body);
+    final Object? encoded = bytes ?? (body == null ? null : jsonEncode(body));
     final request = switch (method) {
       'GET' => _client.get(uri, headers: headers),
       'POST' => _client.post(uri, headers: headers, body: encoded),

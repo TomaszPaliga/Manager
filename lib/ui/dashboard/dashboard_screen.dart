@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../auth/auth_view_model.dart';
 import '../core/formatters.dart';
+import '../core/labels.dart';
 import '../core/widgets/empty_view.dart';
 import '../core/widgets/error_view.dart';
 import '../core/widgets/loading_view.dart';
@@ -18,18 +20,19 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     // watch rebuilds this screen when the view model changes
     final vm = context.watch<TransactionsViewModel>();
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dashboard'),
+        title: Text(l10n.dashboardTitle),
         actions: [
           IconButton(
-            tooltip: 'Settings',
+            tooltip: l10n.settingsTitle,
             icon: const Icon(Icons.settings),
             onPressed: () => context.go('/dashboard/settings'),
           ),
           IconButton(
-            tooltip: 'Log out',
+            tooltip: l10n.logOut,
             icon: const Icon(Icons.logout),
             // read, not watch, because this is a callback
             onPressed: () => context.read<AuthViewModel>().logout(),
@@ -38,12 +41,12 @@ class DashboardScreen extends StatelessWidget {
       ),
       body: switch (vm.state) {
         TransactionsLoading() => const LoadingView(),
-        TransactionsError(:final message) => ErrorView(
-          message: message,
+        TransactionsError() => ErrorView(
+          message: l10n.errorLoadTransactions,
           onRetry: vm.load,
         ),
         TransactionsLoaded(:final transactions) when transactions.isEmpty =>
-          const EmptyView(message: 'No transactions yet.'),
+          EmptyView(message: l10n.noTransactions),
         TransactionsLoaded(:final fromCache) => OfflineAware(
           offline: fromCache,
           child: RefreshIndicator(
@@ -63,14 +66,15 @@ class _DashboardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
         // 1. Total Balance Section
-        const Text(
-          'Total Balance',
+        Text(
+          l10n.totalBalance,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 20),
+          style: const TextStyle(fontSize: 20),
         ),
         Text(
           formatMoney(vm.balance),
@@ -83,26 +87,29 @@ class _DashboardContent extends StatelessWidget {
           children: [
             Expanded(
               child: _SummaryCard(
-                label: 'Income',
+                label: l10n.income,
                 amount: vm.totalIncome,
-                color: Colors.green,
+                color: incomeColor(context),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: _SummaryCard(
-                label: 'Expenses',
+                label: l10n.expenses,
                 amount: vm.totalExpenses,
-                color: Colors.red,
+                color: expenseColor(context),
               ),
             ),
           ],
         ),
         const SizedBox(height: 24),
         // 3. Recent Transactions
-        const Text(
-          'Recent Transactions',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.recentTransactions,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
         ),
         const SizedBox(height: 8),
         // Only the last 5, the rest is on the Transactions tab

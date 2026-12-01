@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manager/ui/core/widgets/offline_banner.dart';
 import 'package:manager/ui/transactions/transactions_screen.dart';
 import 'package:manager/ui/transactions/transactions_view_model.dart';
 import 'package:provider/provider.dart';
 
+import '../support/localized_app.dart';
 import '../support/stub_repositories.dart';
 
 Future<void> pumpList(WidgetTester tester, {required bool fromCache}) async {
@@ -14,7 +14,7 @@ Future<void> pumpList(WidgetTester tester, {required bool fromCache}) async {
   await tester.pumpWidget(
     ChangeNotifierProvider.value(
       value: vm,
-      child: const MaterialApp(home: TransactionsScreen()),
+      child: const LocalizedApp(home: TransactionsScreen()),
     ),
   );
   await tester.pumpAndSettle();
